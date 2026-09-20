@@ -71,6 +71,7 @@ import net.minecraftforge.fluids.IFluidBlock
 import org.lwjgl.opengl.GL11
 import org.objectweb.asm.Opcodes
 import ru.vamig.worldengine.WE_Biome
+import ru.vamig.worldengine.WE_WorldChunkManager
 import java.awt.*
 import java.awt.datatransfer.StringSelection
 import java.io.File
@@ -82,12 +83,12 @@ import kotlin.math.*
 @Suppress("UNUSED_PARAMETER", "unused", "FunctionName", "UNCHECKED_CAST", "DEPRECATION")
 object ASJHookHandler {
 	
-	@SideOnly(Side.SERVER)
-	@JvmStatic
-	@Hook(injectOnExit = true, targetMethod = "<init>")
-	fun ServerEula(thiz: ServerEula, file: File) {
-		thiz.field_154351_c = true
-	}
+//	@SideOnly(Side.SERVER)
+//	@JvmStatic
+//	@Hook(injectOnExit = true, targetMethod = "<init>")
+//	fun ServerEula(thiz: ServerEula, file: File) {
+//		thiz.field_154351_c = true
+//	}
 	
 	// summon lightning bolt in /summon command
 	@JvmStatic
@@ -1545,10 +1546,13 @@ object ASJHookHandler {
 	// WE biome detection
 	@JvmStatic
 	@Hook(returnCondition = ON_NOT_NULL)
-	fun getBiomeGenForWorldCoords(c: Chunk, localChunkX: Int, localChunkZ: Int, cm: WorldChunkManager): BiomeGenBase? {
+	fun getBiomeGenForWorldCoords(chunk: Chunk, localChunkX: Int, localChunkZ: Int, cm: WorldChunkManager): BiomeGenBase? {
 		val biomeIndex = (localChunkX and 15) * 16 + (localChunkZ and 15)
-		val biomeName = c.WorldEngine_SubBiomeList?.getOrNull(biomeIndex) ?: return null
-		return WE_Biome.biomeList[biomeName]
+		val biomeName = chunk.WorldEngine_SubBiomeList?.getOrNull(biomeIndex)
+		if (biomeName == null) return WE_Biome.biomeList[biomeName]
+
+		val wewcm = cm as? WE_WorldChunkManager ?: return null
+		return WE_Biome.getBiomeAt(wewcm.cp, chunk.xPosition * 16 + localChunkX, chunk.zPosition * 16 + localChunkZ)
 	}
 	
 	// utility

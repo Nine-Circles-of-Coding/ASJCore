@@ -1,6 +1,7 @@
 Innovations:
  Healing boost from food saturation
  Items will be placed in inventory instead of falling out of containers on UI close (workbench, anvil, etc.)
+ Removed automatic server EULA accept
 
 Fixes:
  World seed having low effect on World Engine terrain
@@ -10,3 +11,4 @@ Fixes:
  Redstone updating air blocks (config off by default
  /tickrate 1 being handled incorrectly accumulating skipped ticks
  Hooklib being unable to apply same hook several times
+ [Angelica] grass color in Alfheim dimension
