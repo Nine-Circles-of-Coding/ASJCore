@@ -19,6 +19,7 @@ import net.minecraft.entity.effect.EntityLightningBolt
 import net.minecraft.entity.item.*
 import net.minecraft.entity.monster.*
 import net.minecraft.entity.player.*
+import net.minecraft.entity.projectile.EntityEgg
 import net.minecraft.init.Blocks
 import net.minecraft.inventory.*
 import net.minecraft.inventory.Container
@@ -563,6 +564,38 @@ fun onContainerClosed(container: Container, player: EntityPlayer) {
 fun addToInventoryOrDrop(player: EntityPlayer, stack: ItemStack, sync: Boolean = true) {
 	if (PatcherConfigHandler.dropItemsOnContainerClosing || !player.inventory.addItemStackToInventory(stack).also { if (sync && it && player is EntityPlayerMP) player.sendContainerToPlayer(player.inventoryContainer) })
 		player.dropPlayerItemWithRandomChoice(stack, false)
+}
+
+
+@HookReplacer(removePop = true)
+fun calcPotionLiquidColor(static: PotionHelper?, potions: Collection<PotionEffect>?): Int {
+	startFROM()
+	ASKIP<PotionEffect>().getAmplifier()
+	startTO()
+	Math.min(ASKIP<PotionEffect>().getAmplifier(), 255)
+	stop()
+	
+	return 0
+}
+
+@HookReplacer
+fun onImpact(egg: EntityEgg, mop: MovingObjectPosition?) {
+	startFROM()
+	POP("snowballpoof")
+	startTO()
+	POP("iconcrack_344")
+	stop()
+}
+
+@HookReplacer
+fun onItemRightClick(item: ItemEnderPearl, stack: ItemStack?, world: World?, player: EntityPlayer): ItemStack? {
+	startFROM()
+	POP(player.capabilities.isCreativeMode)
+	startTO()
+	POP(false)
+	stop()
+	
+	return null
 }
 
 

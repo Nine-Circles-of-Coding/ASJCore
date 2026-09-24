@@ -541,12 +541,6 @@ object ASJHookHandler {
 	}
 	
 	
-	@Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-	private val message_f = ASJReflectionHelper.getField(java.lang.Throwable::class.java, "detailMessage")
-	@Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-	private val stackTrace_f = ASJReflectionHelper.getField(java.lang.Throwable::class.java, "stackTrace")
-	
-	
 	// modded fire breaking in creative fix
 	@JvmStatic
 	@Hook(returnCondition = ALWAYS)
@@ -565,13 +559,13 @@ object ASJHookHandler {
 		val block = world.getBlock(i, j, k)
 		
 		val breakable = if (player != null) block.getPlayerRelativeBlockHardness(player, world, i, j, k) > 0f || player.capabilities.isCreativeMode else true
+
+		if (block.material !== Material.fire || !breakable)
+			return false
 		
-		if (block.material === Material.fire && breakable) {
-			world.playAuxSFXAtEntity(player, 1004, i, j, k, 0)
-			world.setBlockToAir(i, j, k)
-			return true
-		}
-		return false
+		world.playAuxSFXAtEntity(player, 1004, i, j, k, 0)
+		world.setBlockToAir(i, j, k)
+		return true
 	}
 	
 	// nightvision twinkling fix
@@ -640,9 +634,8 @@ object ASJHookHandler {
 	@JvmStatic
 	@Hook(returnCondition = ALWAYS)
 	fun getBurnTimeRemainingScaled(furnace: TileEntityFurnace, mod: Int): Int {
-		if (furnace.currentItemBurnTime == 0) {
+		if (furnace.currentItemBurnTime == 0)
 			furnace.currentItemBurnTime = 200
-		}
 		
 		return (furnace.furnaceBurnTime.D / furnace.currentItemBurnTime * mod).I
 	}
@@ -706,7 +699,7 @@ object ASJHookHandler {
 		val s = "death.attack." + src.damageType
 		val s1 = "$s.item"
 		val component = damageSourceEntity?.func_145748_c_() ?: ChatComponentText("null")
-		return if (itemstack != null && itemstack.hasDisplayName() && StatCollector.canTranslate(s1)) ChatComponentTranslation(s1, victim.func_145748_c_(), component, itemstack.func_151000_E()) else ChatComponentTranslation(s, victim.func_145748_c_(), component)
+		return if (itemstack?.hasDisplayName() == true && StatCollector.canTranslate(s1)) ChatComponentTranslation(s1, victim.func_145748_c_(), component, itemstack.func_151000_E()) else ChatComponentTranslation(s, victim.func_145748_c_(), component)
 	}
 	
 	// disable vignette
@@ -926,37 +919,8 @@ object ASJHookHandler {
 		return entity.worldObj.getBlock(i, j - 1, k) === Blocks.mycelium && entity.worldObj.getFullBlockLightValue(i, j, k) > 8 && ASJSuperWrapperHandler.getCanSpawnHere(entity)
 	}
 	
-	// overflow fix
-	@JvmStatic
-	@Hook(returnCondition = ALWAYS)
-	fun calcPotionLiquidColor(static: PotionHelper?, potions: Collection<PotionEffect>?): Int {
-		val i = 0x3883DE
-		
-		if (potions.isNullOrEmpty()) return i
-		
-		var f = 0f
-		var f1 = 0f
-		var f2 = 0f
-		var f3 = 0f
-		
-		for (pe in potions) {
-			val j = Potion.potionTypes[pe.getPotionID()].getLiquidColor()
-			val amp = min(pe.getAmplifier(), 255)
-			
-			for (k in 0..amp) {
-				f += (j shr 16 and 255).F / 255f
-				f1 += (j shr 8 and 255).F / 255f
-				f2 += (j shr 0 and 255).F / 255f
-				++f3
-			}
-		}
-		
-		f = f / f3 * 255f
-		f1 = f1 / f3 * 255f
-		f2 = f2 / f3 * 255f
-		return f.I shl 16 or (f1.I shl 8) or f2.I
-	}
 	
+	// overflow fix
 	@JvmStatic
 	@Hook(targetMethod = "<init>", injectOnExit = true)
 	fun PotionEffect(effect: PotionEffect, potionID: Int, duration: Int, amplifier: Int, isAmbient: Boolean) {
@@ -981,41 +945,6 @@ object ASJHookHandler {
 	@JvmStatic
 	@Hook(returnCondition = ALWAYS)
 	fun attackEntityFrom(dragon: EntityDragon, source: DamageSource?, amount: Float) = dragon.attackEntityFromPart(dragon.dragonPartHead, source, amount)
-	
-	
-	// egg particles fix
-	var eggHook = false
-	
-	@JvmStatic
-	@Hook(targetMethod = "onImpact")
-	fun onImpactPre(egg: EntityEgg, mop: MovingObjectPosition?) {
-		eggHook = true
-	}
-	
-	@JvmStatic
-	@Hook(returnCondition = ON_TRUE)
-	fun spawnParticle(world: World, name: String?, x: Double, y: Double, z: Double, mx: Double, my: Double, mz: Double): Boolean {
-		if (!eggHook || name != "snowballpoof") return false
-		var motionX = (Math.random() * 2 - 1) * 0.4
-		var motionY = (Math.random() * 2 - 1) * 0.4
-		var motionZ = (Math.random() * 2 - 1) * 0.4
-		val f = (Math.random() + Math.random() + 1) * 0.15
-		val f1 = MathHelper.sqrt_double(motionX * motionX + (motionY * motionY) + (motionZ * motionZ))
-		motionX = motionX / f1 * f * 0.4000000059604645
-		motionY = motionY / f1 * f * 0.4000000059604645 + 0.10000000149011612
-		motionZ = motionZ / f1 * f * 0.4000000059604645
-		
-		world.spawnParticle("iconcrack_344", x, y, z, motionX, motionY, motionZ)
-		
-		return true
-	}
-	
-	@JvmStatic
-	@Hook(targetMethod = "onImpact", injectOnExit = true)
-	fun onImpactPost(egg: EntityEgg, mop: MovingObjectPosition?) {
-		eggHook = false
-	}
-	
 	
 	// fix for material check for BlockLiquid
 	@JvmStatic
@@ -1044,16 +973,6 @@ object ASJHookHandler {
 		filled *= -1
 		//filled -= 0.11111111F; //Why this is needed.. not sure...
 		return d0 > (j + (1 - filled))
-	}
-	
-	// throw pearls in creative
-	@JvmStatic
-	@Hook(returnCondition = ALWAYS)
-	fun onItemRightClick(item: ItemEnderPearl, stack: ItemStack, world: World, player: EntityPlayer): ItemStack {
-		if (!player.capabilities.isCreativeMode) --stack.stackSize
-		world.playSoundAtEntity(player, "random.bow", 0.5f, 0.4f / (Item.itemRand.nextFloat() * 0.4f + 0.8f))
-		if (!world.isRemote) world.spawnEntityInWorld(EntityEnderPearl(world, player))
-		return stack
 	}
 	
 	// adventure game mode
@@ -1223,8 +1142,8 @@ object ASJHookHandler {
 	fun renderShadowPre(render: Render, entity: Entity, x: Double, y: Double, z: Double, shadowAlpha: Float, partialTickTime: Float) {
 		if (entity !== mc.thePlayer) return
 		
-		entity.lastTickPosY -= 1.6200000047683716
-		entity.posY -= 1.6200000047683716
+		entity.lastTickPosY -= 1.62
+		entity.posY -= 1.62
 		Tessellator.instance.addTranslation(0f, -1.62f, 0f)
 	}
 	
@@ -1233,8 +1152,8 @@ object ASJHookHandler {
 	fun renderShadowPost(render: Render, entity: Entity, x: Double, y: Double, z: Double, shadowAlpha: Float, partialTickTime: Float) {
 		if (entity !== mc.thePlayer) return
 		
-		entity.lastTickPosY += 1.6200000047683716
-		entity.posY += 1.6200000047683716
+		entity.lastTickPosY += 1.62
+		entity.posY += 1.62
 		Tessellator.instance.addTranslation(0f, 1.62f, 0f)
 	}
 	
@@ -1618,10 +1537,12 @@ object ASJHookHandler {
 	fun xglFogi(static: Any?, pname: Int, param: Int) = AngelicaCompat.glFogiHook(pname, param)
 	
 	
+	// stfu ghasts
 	@JvmStatic
 	@Hook(returnCondition = ALWAYS)
 	fun getSoundVolume(thiz: EntityGhast) = if (PatcherConfigHandler.quietGhasts) 1f else 10f
 	
+	// crash fix
 	@JvmStatic
 	@Hook
 	fun activateNextShader(er: EntityRenderer) {
@@ -1629,6 +1550,8 @@ object ASJHookHandler {
 			ShaderLinkHelper.setNewStaticShaderLinkHelper()
 	}
 	
+	
+	// prevent air from block update propagation
 	@JvmStatic
 	@Hook(returnCondition = ON_TRUE)
 	fun notifyBlocksOfNeighborChange(world: World, x: Int, y: Int, z: Int, block: Block?) =
