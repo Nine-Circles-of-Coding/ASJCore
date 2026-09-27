@@ -1561,4 +1561,13 @@ object ASJHookHandler {
 	@Hook(returnCondition = ON_TRUE)
 	fun notifyBlocksOfNeighborChange(world: World, x: Int, y: Int, z: Int, block: Block?, side: Int) =
 		PatcherConfigHandler.noAirUpdate && world.getBlock(x, y, z) === Blocks.air // not isAirBlock
+
+	@JvmStatic
+	@Hook(injectOnExit = true)
+	fun func_146097_a(player: EntityPlayer, stack: ItemStack?, onDeath: Boolean, includeName: Boolean, @ReturnValue result: EntityItem?): EntityItem? {
+		if (!PatcherConfigHandler.yeetItemsOnDeath && onDeath)
+			result?.setMotion(0.0)
+		
+		return result
+	}
 }

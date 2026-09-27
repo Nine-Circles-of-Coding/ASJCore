@@ -598,7 +598,6 @@ fun onItemRightClick(item: ItemEnderPearl, stack: ItemStack?, world: World?, pla
 	return null
 }
 
-
 // call inserted by ASJClassTransformer#fixLiquidToBucket
 fun checkBlock(original: Material, world: World, x: Int, y: Int, z: Int) = world.getBlock(x, y, z) === if (original === Material.water) Blocks.water else if (original === Material.lava) Blocks.lava else false 
 //@formatter:on

@@ -9,7 +9,7 @@ import net.minecraftforge.common.config.Configuration.CATEGORY_GENERAL
 import java.io.File
 
 object PatcherConfigHandler: ASJConfigHandler() {
-	
+
 	var addAir = false
 	var addBlocks = false
 	var msPerTick = 50
@@ -59,6 +59,7 @@ object PatcherConfigHandler: ASJConfigHandler() {
 	var WEBiomeID = 40
 	var WECustomLighting = true
 	var xpCooldown = 0
+	var yeetItemsOnDeath = false
 	
 	var blacklistWither = true
 	
@@ -121,6 +122,7 @@ object PatcherConfigHandler: ASJConfigHandler() {
 		WEBiomeID = loadProp(CATEGORY_GENERAL, "WEBiomeID", WEBiomeID, true, "ID for standard WorldEngine biome")
 		WECustomLighting = loadProp(CATEGORY_GENERAL, "WECustomLighting", WECustomLighting, false, "Set this to false to use default lighting calculation for WE worlds")
 		xpCooldown = loadProp(CATEGORY_GENERAL, "xpCooldown", xpCooldown, false, "Ticks between two xp orb pickup (default 2)", 0)
+		yeetItemsOnDeath = loadProp(CATEGORY_GENERAL, "yeetItemsOnDeath", yeetItemsOnDeath, false, "Set this to true to make items fly all over the place on players' death")
 		
 		blacklistWither = loadProp(CATEGORY_INTEGRATION, "NEI.blacklistWither", blacklistWither, true, "Set this to false to make Wither spawner visible")
 	}

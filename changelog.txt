@@ -1,5 +1,5 @@
 Innovations:
- 
+ Config for items not exploding everywhere on death
 
 Fixes:
- 
+ M&B:B2 GTNH fork incompat
