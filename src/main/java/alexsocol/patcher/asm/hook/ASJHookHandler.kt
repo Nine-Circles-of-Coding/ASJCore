@@ -715,7 +715,57 @@ object ASJHookHandler {
 	// NPE fix
 	@JvmStatic
 	@Hook(injectOnExit = true, returnCondition = ALWAYS)
-	fun getCollidingBoundingBoxes(world: World, entity: Entity?, aabb: AxisAlignedBB?, @ReturnValue result: List<AxisAlignedBB?>) = ArrayList(result).filterNotNull()
+	fun getCollidingBoundingBoxes(world: World, entity: Entity?, aabb: AxisAlignedBB?, @ReturnValue result: List<AxisAlignedBB?>): List<AxisAlignedBB?> {
+		val size = result.size
+		if (size == 0) return result
+		
+		if (result is RandomAccess) {
+			var firstNull = -1
+			for (i in 0 until size) {
+				if (result[i] == null) {
+					firstNull = i
+					break
+				}
+			}
+			if (firstNull == -1) return result
+			
+			if (result is MutableList<*>) {
+				@Suppress("UNCHECKED_CAST")
+				val mutable = result as MutableList<AxisAlignedBB?>
+				var write = firstNull
+				for (i in (firstNull + 1) until size) {
+					val bb = mutable[i]
+					if (bb != null) mutable[write++] = bb
+				}
+				for (i in size - 1 downTo write) {
+					mutable.removeAt(i)
+				}
+				return mutable
+			}
+			
+			val filtered = ArrayList<AxisAlignedBB>(size - 1)
+			for (i in 0 until size) {
+				val bb = result[i]
+				if (bb != null) filtered.add(bb)
+			}
+			return filtered
+		}
+		
+		var hasNull = false
+		for (bb in result) {
+			if (bb == null) {
+				hasNull = true
+				break
+			}
+		}
+		if (!hasNull) return result
+		
+		val filtered = ArrayList<AxisAlignedBB>(size)
+		for (bb in result) {
+			if (bb != null) filtered.add(bb)
+		}
+		return filtered
+	}
 	
 	// Entity gravity fix
 	// by KAIIIAK
