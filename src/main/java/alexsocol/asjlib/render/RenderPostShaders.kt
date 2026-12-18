@@ -11,6 +11,8 @@ object RenderPostShaders {
 	var allowShaders = true
 	
 	val shaders = ArrayList<ShadedObject>()
+	private var shadersDirty = false
+	private var lastSortedSize = 0
 	private var renderObjectMaterialID = 0
 	
 	val nextAvailableRenderObjectMaterialID: Int
@@ -22,6 +24,7 @@ object RenderPostShaders {
 	
 	fun registerShadedObject(renobj: ShadedObject) {
 		shaders.add(renobj)
+		shadersDirty = true
 	}
 	
 	@SubscribeEvent
@@ -32,38 +35,40 @@ object RenderPostShaders {
 	
 	fun dispatchObjects() {
 		if (shaders.isEmpty()) return
-		shaders.sort()
+		if (shadersDirty || shaders.size != lastSortedSize) {
+			shaders.sort()
+			lastSortedSize = shaders.size
+			shadersDirty = false
+		}
 		
 		var post = false
 		var prevShader = 0
-		val prevMaterial = -1
-		var prevObj = shaders[0]
+		var prevMaterial = -1
+		var prevObj: ShadedObject? = null
+		var prevTexture: Any? = null
 		
-		val pt = prevObj.texture
-		if (pt != null) {
-			if (pt is ResourceLocationAnimated)
-				pt.bind()
-			else
-				Minecraft.getMinecraft().renderEngine.bindTexture(pt)
-		}
-		
-		for (obj in shaders) {
+		for (i in 0 until shaders.size) {
+			val obj = shaders[i]
 			if (obj.translations.isEmpty()) continue
-			if (post && obj.materialID != prevObj.materialID) {
+			if (post && obj.materialID != prevObj!!.materialID) {
 				prevObj.postRender()
 			}
 			if (obj.shaderID != prevShader) {
 				if (allowShaders) ASJShaderHelper.useShader(obj.shaderID)
 				prevShader = obj.shaderID
 			}
-			if (obj.materialID != prevMaterial) obj.preRender()
+			if (obj.materialID != prevMaterial) {
+				obj.preRender()
+				prevMaterial = obj.materialID
+			}
 			
 			val ot = obj.texture
-			if (ot != null && ot !== prevObj.texture) {
+			if (ot != null && ot !== prevTexture) {
 				if (ot is ResourceLocationAnimated)
 					ot.bind()
 				else
 					Minecraft.getMinecraft().renderEngine.bindTexture(ot)
+				prevTexture = ot
 			}
 			
 			obj.doRender()
@@ -71,8 +76,8 @@ object RenderPostShaders {
 			prevObj = obj
 			post = true
 		}
-		if (post) prevObj.postRender()
+		if (post) prevObj!!.postRender()
 		
-		if (allowShaders) ASJShaderHelper.releaseShader()
+		if (prevShader != 0 && allowShaders) ASJShaderHelper.releaseShader()
 	}
 }

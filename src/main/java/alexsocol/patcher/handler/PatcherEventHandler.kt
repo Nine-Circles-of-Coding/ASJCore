@@ -49,17 +49,25 @@ object PatcherEventHandler {
 
 	fun fixNaNHealthBug(target: EntityLivingBase) {
 		var max = target.maxHealth
-		if (max.isNaN()) max = target.getEntityAttribute(SharedMonsterAttributes.maxHealth).attributeValue.F
-		if (max.isNaN()) max = target.getEntityAttribute(SharedMonsterAttributes.maxHealth).baseValue.F
-		if (max.isNaN()) max = 20f
+		if (max.isNaN()) {
+			val attr = target.getEntityAttribute(SharedMonsterAttributes.maxHealth)
+			max = attr.attributeValue.F
+			if (max.isNaN()) max = attr.baseValue.F
+			if (max.isNaN()) max = 20f
+		}
 		
-		if (target.health.isNaN()) target.health = max
-		if (target.prevHealth.isNaN()) target.prevHealth = target.health
+		var health = target.health
+		if (health.isNaN() || health > max) {
+			health = max
+			target.health = max
+		} else if (health < 0f) {
+			health = 0f
+			target.health = 0f
+		}
+		
+		if (target.prevHealth.isNaN()) target.prevHealth = health
 		if (target.lastDamage.isNaN()) target.lastDamage = 0f
 		if (target.absorptionAmount.isNaN()) target.absorptionAmount = 0f
-		
-		if (target.health > max) target.health = max
-		if (target.health < 0f) target.health = 0f
 	}
 
 	fun saturationBoost(target: EntityLivingBase) {
